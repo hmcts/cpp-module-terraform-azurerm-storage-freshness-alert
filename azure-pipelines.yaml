@@ -1,0 +1,20 @@
+name: CPP Storage Freshness Alert
+trigger: none
+pr:
+  - main
+
+resources:
+  repositories:
+    - repository: cppAzureDevOpsTemplates
+      type: github
+      name: hmcts/cpp-azure-devops-templates
+      ref: 'main'
+      endpoint: "hmcts"
+
+extends:
+  template: pipelines/terratest.yaml@cppAzureDevOpsTemplates
+  parameters:
+    agentPool: "ubuntu-ado-agents-mdv"
+    azureServiceConnection: "ado_nonlive_workload_identity"
+    terratestTimeout: "45"
+    tfversion: "1.14.6"
