@@ -61,8 +61,8 @@ variable "sources" {
   }
 
   validation {
-    condition     = alltrue([for source in values(var.sources) : can(regex("^[$a-z0-9][a-z0-9-]{2,62}/[^\"\\\\]*$", source.path_prefix))])
-    error_message = "path_prefix must start with a container name and '/', with no leading '/', quotes or backslashes."
+    condition     = alltrue([for source in values(var.sources) : can(regex("^[$a-z0-9][a-z0-9-]{2,62}/[^\"\\\\\n\r]*$", source.path_prefix))])
+    error_message = "path_prefix must start with a container name and '/', with no leading '/', quotes, backslashes or line breaks."
   }
 
   validation {
@@ -126,8 +126,8 @@ variable "evaluation_frequency" {
   default     = "PT1H"
 
   validation {
-    condition     = contains(["PT15M", "PT30M", "PT1H", "PT2H", "PT3H", "PT6H", "P1D"], var.evaluation_frequency)
-    error_message = "evaluation_frequency must be one of PT15M, PT30M, PT1H, PT2H, PT3H, PT6H or P1D."
+    condition     = contains(["PT15M", "PT30M", "PT1H", "PT2H", "PT3H", "PT6H"], var.evaluation_frequency)
+    error_message = "evaluation_frequency must be one of PT15M, PT30M, PT1H, PT2H, PT3H or PT6H."
   }
 }
 

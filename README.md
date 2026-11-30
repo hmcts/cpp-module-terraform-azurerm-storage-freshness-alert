@@ -7,7 +7,7 @@ It creates:
 
 - a diagnostic setting that sends the account's blob `StorageWrite` logs to Log Analytics (optional);
 - one log search alert for the account. It fires separately for each source that is overdue and resolves itself
-  when a write arrives.
+  after a write arrives (within about 2 hours, once two runs in a row find nothing overdue).
 
 ## Usage
 
@@ -39,8 +39,9 @@ module "storage_freshness" {
 
 The alert runs every hour over the last 2 days of `StorageBlobLogs`. It finds the latest successful write under each
 source and returns the sources that have none newer than their `max_age_hours`. It starts from the list of expected
-sources, so a source that was never written also fires. The query is available as the `query` output, for running in
-the workspace by hand.
+sources, so a source that was never written also fires, and so does every source if the workspace has no
+`StorageBlobLogs` table yet. The query is available as the `query` output; to run it in the workspace by hand, set the
+time range to the last 2 days.
 
 Consumers use `ref=main`, so keep changes backwards-compatible: add inputs with defaults, don't rename or remove them.
 
@@ -48,6 +49,7 @@ Consumers use `ref=main`, so keep changes backwards-compatible: add inputs with 
 
 Logs only start once the diagnostic setting exists, so a new alert would fire for every source until each one is
 written. Apply with `alert_enabled = false`, check the writes appear in `StorageBlobLogs`, then set it to `true`.
+After the first apply, plan again and check there are no changes; the tests only check this on azurerm 4.x.
 
 To test the alert, add a source that nothing writes to, for example `test = { path_prefix = "<container>/alert-test/", max_age_hours = 1 }`.
 It should fire within about an hour; remove it and the alert resolves.
@@ -65,6 +67,8 @@ It should fire within about an hour; remove it and the alert resolves.
 - **Existing diagnostic settings.** A resource can have at most 5, and one category can't go to the same workspace
   twice. If the account already sends `StorageWrite` to the workspace, set `create_diagnostic_setting = false`.
 - **Blob only.** Azure Files and Table storage aren't supported.
+- **No managed identity.** The alert runs its query as whoever last created or updated it (usually the pipeline's
+  identity), so that identity must keep read access to the workspace.
 
 ## Testing
 
@@ -72,6 +76,8 @@ It should fire within about an hour; remove it and the alert resolves.
 - The pipeline runs `tests/terratest` in the lab subscription. It deploys `example/` (account, workspace, action group
   and this module), writes a blob under one source, waits for it to reach Log Analytics, and checks that the query
   returns only the source that was never written. It takes about 10 minutes, most of it waiting for the logs.
+  It checks the query, not that the alert fires; that needs hours of waiting, so test it on rollout instead
+  (see "Rolling out").
 
 To run the tests locally (needs Go and the Azure CLI, logged in to a subscription you can deploy to):
 

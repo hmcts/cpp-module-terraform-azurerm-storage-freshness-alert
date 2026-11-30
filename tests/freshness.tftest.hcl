@@ -54,6 +54,11 @@ run "defaults" {
     condition     = strcontains(output.query, "OperationName in (\"PutBlob\", \"PutBlockList\")")
     error_message = "Expected the default operations."
   }
+
+  assert {
+    condition     = strcontains(output.query, "union isfuzzy=true StorageBlobLogs, (datatable(")
+    error_message = "Expected the fallback for a workspace without StorageBlobLogs."
+  }
 }
 
 run "existing_diagnostic_setting_and_disabled_alert" {
@@ -111,6 +116,26 @@ run "rejects_leading_slash" {
   }
 
   expect_failures = [var.sources]
+}
+
+run "rejects_line_break_in_prefix" {
+  command = plan
+
+  variables {
+    sources = { bad = { path_prefix = "backups/\nx/" } }
+  }
+
+  expect_failures = [var.sources]
+}
+
+run "rejects_daily_evaluation" {
+  command = plan
+
+  variables {
+    evaluation_frequency = "P1D"
+  }
+
+  expect_failures = [var.evaluation_frequency]
 }
 
 run "rejects_bad_source_name" {
