@@ -13,7 +13,7 @@ It creates:
 
 ```hcl
 module "storage_freshness" {
-  source = "git::https://github.com/hmcts/cpp-module-terraform-azurerm-storage-freshness-alert.git?ref=v0.1.0"
+  source = "git::https://github.com/hmcts/cpp-module-terraform-azurerm-storage-freshness-alert.git?ref=main"
 
   name                       = "sampdngfconfigbkp01-freshness"
   resource_group_name        = "RG-MPD-INT-01"
@@ -41,6 +41,8 @@ The alert runs every hour over the last 2 days of `StorageBlobLogs`. It finds th
 source and returns the sources that have none newer than their `max_age_hours`. It starts from the list of expected
 sources, so a source that was never written also fires. The query is available as the `query` output, for running in
 the workspace by hand.
+
+Consumers use `ref=main`, so keep changes backwards-compatible: add inputs with defaults, don't rename or remove them.
 
 ## Rolling out
 
