@@ -1,0 +1,7 @@
+location    = "uksouth"
+namespace   = "cpp"
+costcode    = "terratest"
+owner       = "EI"
+environment = "nonlive"
+application = "test"
+type        = "storage-freshness"

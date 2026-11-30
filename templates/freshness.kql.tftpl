@@ -1,0 +1,18 @@
+// One row per source with no successful write within its max age.
+let expected = datatable(Source: string, MaxAgeHours: int) [
+    ${join(",\n    ", [for name, source in sources : "\"${name}\", ${source.max_age_hours}"])}
+];
+// The empty datatable keeps the query valid before StorageBlobLogs exists, so every source fires.
+let lastWrites = union isfuzzy=true StorageBlobLogs, (datatable(TimeGenerated: datetime, AccountName: string, OperationName: string, StatusCode: string, ObjectKey: string) [])
+    | where AccountName == "${account}"
+    | where OperationName in (${join(", ", [for operation in operations : "\"${operation}\""])})
+    | where toint(StatusCode) between (200 .. 299)
+    | extend Source = case(
+        ${join(",\n        ", [for name, source in sources : "ObjectKey startswith_cs \"/${account}/${source.path_prefix}\", \"${name}\""])},
+        "")
+    | where isnotempty(Source)
+    | summarize LastWrite = max(TimeGenerated) by Source;
+expected
+| join kind=leftouter lastWrites on Source
+| where isnull(LastWrite) or LastWrite < now() - MaxAgeHours * 1h
+| project Source, MaxAgeHours, LastWrite
