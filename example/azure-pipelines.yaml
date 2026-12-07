@@ -19,7 +19,6 @@ parameters:
     values:
       - plan
       - apply
-      - destroy
   - name: targetResources
     default: null
   - name: planEnvironments
