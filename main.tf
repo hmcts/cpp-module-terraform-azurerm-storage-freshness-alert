@@ -8,6 +8,11 @@ resource "azurerm_monitor_diagnostic_setting" "blob" {
   enabled_log {
     category = "StorageWrite"
   }
+
+  # azurerm 3.x plans to remove the disabled metric blocks Azure returns on every run.
+  lifecycle {
+    ignore_changes = [metric]
+  }
 }
 
 resource "azurerm_monitor_scheduled_query_rules_alert_v2" "this" {
